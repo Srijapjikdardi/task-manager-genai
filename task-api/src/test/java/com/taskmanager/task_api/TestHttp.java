@@ -1,5 +1,6 @@
 package com.taskmanager.task_api;
 
+import org.springframework.boot.json.JsonParserFactory;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
@@ -29,10 +30,15 @@ class TestHttp {
         var spec = client.method(org.springframework.http.HttpMethod.valueOf(method)).uri(path);
         if (token != null) spec = spec.header("Authorization", "Bearer " + token);
         if (json != null) spec = spec.contentType(MediaType.APPLICATION_JSON).body(json);
-        @SuppressWarnings({"unchecked", "rawtypes"})
-        ResponseEntity<Map> r = spec.retrieve().onStatus(s -> true, (rq, rs) -> { }).toEntity(Map.class);
-        @SuppressWarnings("unchecked")
-        Map<String, Object> body = r.getBody();
+        ResponseEntity<String> r = spec.retrieve().onStatus(s -> true, (rq, rs) -> { }).toEntity(String.class);
+        MediaType type = r.getHeaders().getContentType();
+        String text = r.getBody();
+        Map<String, Object> body = null;
+        if (text != null && type != null && type.isCompatibleWith(MediaType.APPLICATION_JSON)) {
+            body = JsonParserFactory.getJsonParser().parseMap(text);
+        } else if (text != null) {
+            body = Map.of("text", text);   // e.g. /hello returns plain text
+        }
         return new Res(r.getStatusCode().value(), body);
     }
 
